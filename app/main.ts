@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import OpenAI from "openai";
 
 async function main() {
@@ -47,11 +48,57 @@ async function main() {
     throw new Error("no choices in response");
   }
 
-  // You can use print statements as follows for debugging, they'll be visible when running tests.
   console.error("Logs from your program will appear here!");
 
-  // TODO: Uncomment the lines below to pass the first stage
-  console.log(response.choices[0].message.content);
+  const choice = response.choices[0];
+
+  if (choice.finish_reason === "tool_calls" && choice.message.tool_calls) {
+    const messages: OpenAI.ChatCompletionMessageParam[] = [
+      { role: "user", content: prompt },
+      choice.message,
+    ];
+
+    for (const toolCall of choice.message.tool_calls) {
+      if (toolCall.type === "function" && toolCall.function.name === "Read") {
+        const { file_path } = JSON.parse(toolCall.function.arguments);
+        const content = fs.readFileSync(file_path, "utf-8");
+        messages.push({
+          role: "tool",
+          tool_call_id: toolCall.id,
+          content: content,
+        });
+      }
+    }
+
+    const followUp = await client.chat.completions.create({
+      model: "anthropic/claude-haiku-4.5",
+      messages,
+      max_tokens: 4096,
+      tools: [
+        {
+          type: "function",
+          function: {
+            name: "Read",
+            description: "Read and return the contents of a file",
+            parameters: {
+              type: "object",
+              properties: {
+                file_path: {
+                  type: "string",
+                  description: "The path to the file to read",
+                },
+              },
+              required: ["file_path"],
+            },
+          },
+        },
+      ],
+    });
+
+    console.log(followUp.choices[0].message.content);
+  } else {
+    console.log(choice.message.content);
+  }
 }
 
 main();
