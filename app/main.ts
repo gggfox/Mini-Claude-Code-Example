@@ -1,7 +1,12 @@
 import { createClient } from "./client.ts";
 import { tools } from "./tools/definitions.ts";
 import { handleToolCall } from "./tools/handlers.ts";
-import { MODEL, MAX_TOKENS } from "./constants.ts";
+import {
+  MODEL,
+  MAX_TOKENS,
+  MAX_ITERATIONS,
+  SYSTEM_PROMPT,
+} from "./constants.ts";
 import type OpenAI from "openai";
 
 async function main() {
@@ -12,10 +17,11 @@ async function main() {
 
   const client = createClient();
   const messages: OpenAI.ChatCompletionMessageParam[] = [
+    { role: "system", content: SYSTEM_PROMPT },
     { role: "user", content: prompt },
   ];
 
-  while (true) {
+  for (let i = 0; i < MAX_ITERATIONS; i++) {
     const response = await client.chat.completions.create({
       model: MODEL,
       messages,
@@ -30,7 +36,7 @@ async function main() {
 
     if (choice.finish_reason !== "tool_calls" || !choice.message.tool_calls) {
       console.log(choice.message.content);
-      break;
+      return;
     }
 
     for (const toolCall of choice.message.tool_calls) {
@@ -38,7 +44,8 @@ async function main() {
       messages.push({ role: "tool", tool_call_id: toolCall.id, content });
     }
   }
-  // console.log(JSON.stringify(messages, null, 2));
+
+  console.error(`Warning: reached max iterations (${MAX_ITERATIONS})`);
 }
 
 try {
