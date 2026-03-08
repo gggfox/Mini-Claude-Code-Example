@@ -3,7 +3,26 @@ import type OpenAI from "openai";
 export const TOOL_NAMES = {
   READ: "Read",
   WRITE: "Write",
+  BASH: "Bash",
 } as const;
+
+const BASH_TOOL: OpenAI.ChatCompletionTool = {
+  type: "function",
+  function: {
+    name: TOOL_NAMES.BASH,
+    description: "Execute a shell command",
+    parameters: {
+      type: "object",
+      required: ["command"],
+      properties: {
+        command: {
+          type: "string",
+          description: "The command to execute",
+        },
+      },
+    },
+  },
+};
 
 const READ_TOOL: OpenAI.ChatCompletionTool = {
   type: "function",
@@ -45,4 +64,8 @@ const WRITE_TOOL: OpenAI.ChatCompletionTool = {
   },
 };
 
-export const tools: OpenAI.ChatCompletionTool[] = [READ_TOOL, WRITE_TOOL];
+export const tools: OpenAI.ChatCompletionTool[] = [
+  BASH_TOOL,
+  READ_TOOL,
+  WRITE_TOOL,
+];
