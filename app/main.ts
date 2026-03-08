@@ -38,7 +38,7 @@ async function main() {
       messages.push({ role: "tool", tool_call_id: toolCall.id, content });
     }
   }
-  console.log(JSON.stringify(messages, null, 2));
+  // console.log(JSON.stringify(messages, null, 2));
 }
 
 try {
