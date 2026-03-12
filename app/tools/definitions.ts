@@ -4,6 +4,7 @@ export const TOOL_NAMES = {
   READ: "Read",
   WRITE: "Write",
   BASH: "Bash",
+  WEBFETCH: "WebFetch",
 } as const;
 
 const BASH_TOOL: OpenAI.ChatCompletionTool = {
@@ -64,8 +65,33 @@ const WRITE_TOOL: OpenAI.ChatCompletionTool = {
   },
 };
 
+const WEBFETCH_TOOL: OpenAI.ChatCompletionTool = {
+  type: "function",
+  function: {
+    name: TOOL_NAMES.WEBFETCH,
+    description:
+      "Fetch a URL and return its content. Useful for looking up documentation, APIs, or any web resource.",
+    parameters: {
+      type: "object",
+      required: ["url"],
+      properties: {
+        url: {
+          type: "string",
+          description: "The URL to fetch",
+        },
+        max_length: {
+          type: "integer",
+          description:
+            "Maximum number of characters to return. The response body is truncated to this length if provided.",
+        },
+      },
+    },
+  },
+};
+
 export const tools: OpenAI.ChatCompletionTool[] = [
   BASH_TOOL,
   READ_TOOL,
   WRITE_TOOL,
+  WEBFETCH_TOOL,
 ];

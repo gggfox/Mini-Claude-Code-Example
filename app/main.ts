@@ -40,7 +40,7 @@ async function main() {
     }
 
     for (const toolCall of choice.message.tool_calls) {
-      const content = handleToolCall(toolCall);
+      const content = await handleToolCall(toolCall);
       messages.push({ role: "tool", tool_call_id: toolCall.id, content });
     }
   }

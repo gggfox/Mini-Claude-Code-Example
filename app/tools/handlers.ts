@@ -4,7 +4,7 @@ import path from "node:path";
 import { TOOL_NAMES } from "./definitions.ts";
 import { execSync } from "node:child_process";
 
-type ToolHandler = (args: Record<string, unknown>) => string;
+type ToolHandler = (args: Record<string, unknown>) => string | Promise<string>;
 
 const handlers: Record<string, ToolHandler> = {
   [TOOL_NAMES.READ]: (args) => {
@@ -39,11 +39,32 @@ const handlers: Record<string, ToolHandler> = {
       stdio: "pipe",
     });
   },
+
+  [TOOL_NAMES.WEBFETCH]: async (args) => {
+    const { url, max_length } = args;
+    if (typeof url !== "string") {
+      throw new TypeError("url must be a string");
+    }
+
+    const response = await fetch(url, {
+      signal: AbortSignal.timeout(30_000),
+    });
+
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status} ${response.statusText}`);
+    }
+
+    let body = await response.text();
+    if (typeof max_length === "number" && body.length > max_length) {
+      body = body.slice(0, max_length) + "\n... [truncated]";
+    }
+    return body;
+  },
 };
 
-export function handleToolCall(
+export async function handleToolCall(
   toolCall: OpenAI.ChatCompletionMessageToolCall
-): string {
+): Promise<string> {
   if (toolCall.type !== "function") {
     return `Error: Unsupported tool call type "${toolCall.type}"`;
   }
@@ -55,7 +76,7 @@ export function handleToolCall(
 
   try {
     const args = JSON.parse(toolCall.function.arguments);
-    return handler(args);
+    return await handler(args);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
 
